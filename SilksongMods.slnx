@@ -10,7 +10,6 @@
     <File Path="global.json" />
     <File Path="nuget.config" />
     <File Path="README.md" />
-    <File Path=".github/workflows/build.yml" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Az21.Silksong.Shared/Az21.Silksong.Shared.csproj" />

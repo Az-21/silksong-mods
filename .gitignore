@@ -4,9 +4,6 @@ dist/
 bin/
 obj/
 
-## Machine-specific
-GamePath.props
-
 ## IDEs / OS
 .vs/
 .idea/

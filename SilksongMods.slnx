@@ -3,10 +3,11 @@
     <File Path=".editorconfig" />
     <File Path=".gitattributes" />
     <File Path=".gitignore" />
+    <File Path="AGENTS.md" />
     <File Path="Directory.Build.props" />
     <File Path="Directory.Build.targets" />
     <File Path="Directory.Packages.props" />
-    <File Path="GamePath.props.example" />
+    <File Path="dotnet-tools.json" />
     <File Path="global.json" />
     <File Path="nuget.config" />
     <File Path="README.md" />

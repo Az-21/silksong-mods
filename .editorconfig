@@ -6,3 +6,26 @@ end_of_line = lf
 indent_style = space
 insert_final_newline = true
 trim_trailing_whitespace = true
+
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_prefer_braces = true:warning
+dotnet_style_require_accessibility_modifiers = always:warning
+csharp_using_directive_placement = outside_namespace:warning
+dotnet_sort_system_directives_first = true
+
+[**/MyPluginInfo.cs]
+dotnet_diagnostic.CS1591.severity = none
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.IDE0161.severity = none
+
+# Test methods intentionally use MethodName_Scenario_ExpectedBehavior naming.
+[**/*.Tests.cs]
+dotnet_diagnostic.CA1707.severity = none
+
+# Az21.Silksong.Shared is internalized into C#-only mods and is not consumed from VB.NET.
+[src/Az21.Silksong.Shared/*.cs]
+dotnet_diagnostic.CA1716.severity = none
+
+[src/Az21.Silksong.Shared/**/*.cs]
+dotnet_diagnostic.CA1716.severity = none

@@ -4,57 +4,88 @@
     Mod projects (IsModProject=true) produce ONE self-contained <Mod>.dll:
       1. ILRepack merges every referenced project (e.g. Az21.Silksong.Shared) into the mod DLL
          with Internalize="true", so merged types are `internal` and never collide with other mods.
-      2. The merged DLL is copied to dist/ (what you ship to users).
-      3. If a Silksong install is found, it is also copied to BepInEx/plugins for instant testing.
-  -->
+      2. When ShipMod is true (default), the merged DLL is copied to dist/.
+    -->
     <!-- Colocated tests (Foo.cs + Foo.Tests.cs) must never end up in the game DLL.
        Must live in .targets so it runs after the SDK's default Compile globs. -->
     <ItemGroup Condition="'$(IsTestProject)' != 'true'">
         <Compile Remove="**\*.Tests.cs" />
     </ItemGroup>
 
+    <PropertyGroup Condition="'$(IsModProject)' == 'true'">
+        <ShipMod Condition="'$(ShipMod)' == ''">true</ShipMod>
+        <ModDistSubDir>$(ModDistDir)$(MSBuildProjectName)/</ModDistSubDir>
+        <_MergedDir>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)merged/$(AssemblyName)/', '$(MSBuildProjectDirectory)'))</_MergedDir>
+        <_MergedDll>$(_MergedDir)$(TargetFileName)</_MergedDll>
+        <_MergedPdb>$(_MergedDir)$(TargetName).pdb</_MergedPdb>
+        <_IncludeMergedDebugInfo Condition="'$(Configuration)' == 'Debug'">true</_IncludeMergedDebugInfo>
+        <_IncludeMergedDebugInfo Condition="'$(Configuration)' != 'Debug'">false</_IncludeMergedDebugInfo>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(IsModProject)' == 'true' or '$(UseGameLibs)' == 'true'">
+        <PackageReference Include="Silksong.GameLibs" PrivateAssets="all" />
+    </ItemGroup>
+
     <ItemGroup Condition="'$(IsModProject)' == 'true'">
         <PackageReference Include="ILRepack.Lib.MSBuild.Task" PrivateAssets="all" />
     </ItemGroup>
 
-    <Target Name="MergeAndDeployMod"
-            AfterTargets="CopyFilesToOutputDirectory"
+    <Target Name="CollectModMergeInputs"
             Condition="'$(IsModProject)' == 'true'">
-
-        <!-- Merge output goes to obj/, never over bin/, so bin stays the plain (unmerged) build that test projects reference. -->
-        <PropertyGroup>
-            <_MergedDir>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)merged\', '$(MSBuildProjectDirectory)'))</_MergedDir>
-            <_MergedDll>$(_MergedDir)$(TargetFileName)</_MergedDll>
-        </PropertyGroup>
-
         <ItemGroup>
+            <_MergeInput Remove="@(_MergeInput)" />
             <_MergeInput Include="@(IntermediateAssembly->'%(FullPath)')" />
             <_MergeInput Include="@(_ResolvedProjectReferencePaths->'%(FullPath)')" />
             <!-- Directories used to resolve references while merging (netstandard facade, Unity, game libs). -->
+            <_MergeLibDir Remove="@(_MergeLibDir)" />
             <_MergeLibDir Include="@(ReferencePathWithRefAssemblies->'%(RootDir)%(Directory)')" />
         </ItemGroup>
+    </Target>
 
+    <Target Name="MergeMod"
+            AfterTargets="CopyFilesToOutputDirectory"
+            DependsOnTargets="CollectModMergeInputs"
+            Inputs="@(_MergeInput)"
+            Outputs="$(_MergedDll)"
+            Condition="'$(IsModProject)' == 'true'">
+
+        <!-- Merge output goes to obj/, never over bin/, so bin stays the plain (unmerged) build that test projects reference. -->
         <MakeDir Directories="$(_MergedDir)" />
         <ILRepack OutputFile="$(_MergedDll)"
                   InputAssemblies="@(_MergeInput)"
                   LibraryPath="@(_MergeLibDir->Distinct())"
                   TargetKind="SameAsPrimaryAssembly"
                   Internalize="true"
-                  DebugInfo="true"
+                  DebugInfo="$(_IncludeMergedDebugInfo)"
                   Parallel="true"
                   Verbose="false" />
+    </Target>
 
-        <MakeDir Directories="$(ModDistDir)" />
-        <Copy SourceFiles="$(_MergedDll)" DestinationFolder="$(ModDistDir)" />
-        <Message Importance="high" Text="$(MSBuildProjectName) -> $(ModDistDir)$(TargetFileName)" />
+    <Target Name="CleanModDist"
+            Condition="'$(IsModProject)' == 'true' and '$(ShipMod)' != 'false' and '$(SkipCleanModDist)' != 'true'">
+        <RemoveDir Directories="$(ModDistSubDir)" Condition="Exists('$(ModDistSubDir)')" />
+    </Target>
 
-        <Copy
-            Condition="'$(SilksongPluginsDir)' != '' and Exists('$(SilksongPluginsDir)') and '$(DeployToGame)' != 'false'"
-            SourceFiles="$(_MergedDll)"
-            DestinationFolder="$(SilksongPluginsDir)" />
-        <Message Importance="high"
-                 Condition="'$(SilksongPluginsDir)' != '' and Exists('$(SilksongPluginsDir)') and '$(DeployToGame)' != 'false'"
-                 Text="Deployed $(TargetFileName) -> $(SilksongPluginsDir)" />
+    <Target Name="CopyModToDist"
+            AfterTargets="MergeMod"
+            DependsOnTargets="CleanModDist"
+            Condition="'$(IsModProject)' == 'true' and '$(ShipMod)' != 'false'">
+
+        <MakeDir Directories="$(ModDistSubDir)" />
+        <Copy SourceFiles="$(_MergedDll)"
+              DestinationFolder="$(ModDistSubDir)"
+              SkipUnchangedFiles="true" />
+        <Copy Condition="'$(_IncludeMergedDebugInfo)' == 'true' and Exists('$(_MergedPdb)')"
+              SourceFiles="$(_MergedPdb)"
+              DestinationFolder="$(ModDistSubDir)"
+              SkipUnchangedFiles="true" />
+        <Message Importance="high" Text="$(MSBuildProjectName) -> $(ModDistSubDir)$(TargetFileName)" />
+    </Target>
+
+    <Target Name="CleanModDistOnClean"
+            AfterTargets="Clean"
+            Condition="'$(IsModProject)' == 'true'">
+        <RemoveDir Directories="$(ModDistSubDir)" Condition="Exists('$(ModDistSubDir)')" />
     </Target>
 
 </Project>

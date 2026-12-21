@@ -3,7 +3,7 @@
 C# implementation changes MUST pass all of the following checks before completion:
 
 - [ ] `dotnet jb cleanupcode SilksongMods.slnx` (run `dotnet tool restore` once per clone if `jb` is unavailable)
-- [ ] `dotnet build SilksongMods.slnx -c Release` (pass `-p:DeployToGame=false` when avoiding deployment into the game's `BepInEx/plugins/` directory)
+- [ ] `dotnet build SilksongMods.slnx -c Release`
 - [ ] `dotnet test --solution SilksongMods.slnx -c Release --no-build`
 
 ### Running Sentence
@@ -108,4 +108,4 @@ The following requirements apply to this repository. A MUST is mandatory. A SHOU
 - `switch` statements and `switch` expressions on enums SHOULD handle all known values explicitly and handle unexpected future values loudly (for example, throwing `ArgumentOutOfRangeException` with the unexpected value) unless ignoring them is an intentional contract.
 - Direct `foreach` or `for` loops SHOULD replace long or nested LINQ chains when clearer, and MUST be preferred in Unity hot paths where LINQ allocates enumerators and delegates.
 - String concatenation involving more than two strings or literal templates SHOULD use string interpolation (`$"..."`) rather than chained `+` or repeated `string.Replace`. Avoid unnecessary string formatting in hot paths or unexecuted log branches.
-- Assertions in tests MUST use TUnit (`[Test]`, `[Arguments(...)]`, `await Assert.That(...)`) and provide context when a bare assertion does not explain the violated contract. Keep test method naming consistent within each file (existing tests use concise descriptive snake_case, such as `Remap_maps_and_clamps` and `Falls_back_when_name_is_blank`).
+- Assertions in tests MUST use TUnit (`[Test]`, `[Arguments(...)]`, `await Assert.That(...)`) and provide context when a bare assertion does not explain the violated contract. Test methods MUST use `MethodName_Scenario_ExpectedBehavior` naming with PascalCase segments separated by underscores (for example, `Remap_WithinAndOutsideRange_MapsAndClamps` and `FormatGreeting_WithBlankName_ReturnsFallbackGreeting`).

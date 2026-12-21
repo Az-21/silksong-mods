@@ -1,0 +1,60 @@
+<Project>
+
+    <!--
+    Mod projects (IsModProject=true) produce ONE self-contained <Mod>.dll:
+      1. ILRepack merges every referenced project (e.g. Az21.Silksong.Shared) into the mod DLL
+         with Internalize="true", so merged types are `internal` and never collide with other mods.
+      2. The merged DLL is copied to dist/ (what you ship to users).
+      3. If a Silksong install is found, it is also copied to BepInEx/plugins for instant testing.
+  -->
+    <!-- Colocated tests (Foo.cs + Foo.Tests.cs) must never end up in the game DLL.
+       Must live in .targets so it runs after the SDK's default Compile globs. -->
+    <ItemGroup Condition="'$(IsTestProject)' != 'true'">
+        <Compile Remove="**\*.Tests.cs" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(IsModProject)' == 'true'">
+        <PackageReference Include="ILRepack.Lib.MSBuild.Task" PrivateAssets="all" />
+    </ItemGroup>
+
+    <Target Name="MergeAndDeployMod"
+            AfterTargets="CopyFilesToOutputDirectory"
+            Condition="'$(IsModProject)' == 'true'">
+
+        <!-- Merge output goes to obj/, never over bin/, so bin stays the plain (unmerged) build that test projects reference. -->
+        <PropertyGroup>
+            <_MergedDir>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)merged\', '$(MSBuildProjectDirectory)'))</_MergedDir>
+            <_MergedDll>$(_MergedDir)$(TargetFileName)</_MergedDll>
+        </PropertyGroup>
+
+        <ItemGroup>
+            <_MergeInput Include="@(IntermediateAssembly->'%(FullPath)')" />
+            <_MergeInput Include="@(_ResolvedProjectReferencePaths->'%(FullPath)')" />
+            <!-- Directories used to resolve references while merging (netstandard facade, Unity, game libs). -->
+            <_MergeLibDir Include="@(ReferencePathWithRefAssemblies->'%(RootDir)%(Directory)')" />
+        </ItemGroup>
+
+        <MakeDir Directories="$(_MergedDir)" />
+        <ILRepack OutputFile="$(_MergedDll)"
+                  InputAssemblies="@(_MergeInput)"
+                  LibraryPath="@(_MergeLibDir->Distinct())"
+                  TargetKind="SameAsPrimaryAssembly"
+                  Internalize="true"
+                  DebugInfo="true"
+                  Parallel="true"
+                  Verbose="false" />
+
+        <MakeDir Directories="$(ModDistDir)" />
+        <Copy SourceFiles="$(_MergedDll)" DestinationFolder="$(ModDistDir)" />
+        <Message Importance="high" Text="$(MSBuildProjectName) -> $(ModDistDir)$(TargetFileName)" />
+
+        <Copy
+            Condition="'$(SilksongPluginsDir)' != '' and Exists('$(SilksongPluginsDir)') and '$(DeployToGame)' != 'false'"
+            SourceFiles="$(_MergedDll)"
+            DestinationFolder="$(SilksongPluginsDir)" />
+        <Message Importance="high"
+                 Condition="'$(SilksongPluginsDir)' != '' and Exists('$(SilksongPluginsDir)') and '$(DeployToGame)' != 'false'"
+                 Text="Deployed $(TargetFileName) -> $(SilksongPluginsDir)" />
+    </Target>
+
+</Project>

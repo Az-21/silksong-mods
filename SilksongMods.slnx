@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="Directory.Packages.props" />
+    <File Path="GamePath.props.example" />
+    <File Path="global.json" />
+    <File Path="nuget.config" />
+    <File Path="README.md" />
+    <File Path=".github/workflows/build.yml" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Az21.Silksong.Shared/Az21.Silksong.Shared.csproj" />
+    <Project Path="src/Az21.Silksong.Shared/.tests/Az21.Silksong.Shared.Tests.csproj" />
+  </Folder>
+  <Folder Name="/src/mods/">
+    <Project Path="src/mods/Az21.Silksong.ExampleMod/Az21.Silksong.ExampleMod.csproj" />
+    <Project Path="src/mods/Az21.Silksong.ExampleMod/.tests/Az21.Silksong.ExampleMod.Tests.csproj" />
+  </Folder>
+</Solution>

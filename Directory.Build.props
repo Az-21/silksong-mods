@@ -1,0 +1,68 @@
+<Project>
+
+    <!-- ===== Project kinds ===== -->
+    <PropertyGroup>
+        <!-- Any project named *.Tests is a test project (net11.0). Everything else is a game-side lib (netstandard2.1). -->
+        <IsTestProject Condition="$(MSBuildProjectName.EndsWith('.Tests'))">true</IsTestProject>
+    </PropertyGroup>
+
+    <!-- ===== Language / compiler ===== -->
+    <PropertyGroup>
+        <LangVersion>latest</LangVersion>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <Deterministic>true</Deterministic>
+        <IsPackable>false</IsPackable>
+        <Authors>Az21</Authors>
+        <Version>0.1.0</Version>
+    </PropertyGroup>
+
+    <!-- Game side: Silksong runs on Unity's Mono, so plugins must target netstandard2.1. -->
+    <PropertyGroup Condition="'$(IsTestProject)' != 'true'">
+        <TargetFramework>netstandard2.1</TargetFramework>
+        <RootNamespace>$(MSBuildProjectName)</RootNamespace>
+    </PropertyGroup>
+
+    <!-- Tests run on the modern .NET runtime (pure logic only; no game types). -->
+    <PropertyGroup Condition="'$(IsTestProject)' == 'true'">
+        <TargetFramework>net11.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+    </PropertyGroup>
+
+    <!-- ===== Output layout: artifacts/bin/<project>/<config>/ ===== -->
+    <PropertyGroup>
+        <UseArtifactsOutput>true</UseArtifactsOutput>
+        <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
+        <ModDistDir>$(MSBuildThisFileDirectory)dist\</ModDistDir>
+        <!-- Turn off the ILRepack package's built-in auto-merge; see build/ILRepack.disabled.targets. -->
+        <ILRepackTargetsFile>$(MSBuildThisFileDirectory)build\ILRepack.disabled.targets</ILRepackTargetsFile>
+    </PropertyGroup>
+
+    <!-- ===== Game path resolution (first match wins) =====
+       1. -p:SilksongPath=...   2. SILKSONG_PATH env var   3. GamePath.props (gitignored)
+       4. Steam registry        5. default Steam location -->
+    <Import Project="$(MSBuildThisFileDirectory)GamePath.props"
+            Condition="Exists('$(MSBuildThisFileDirectory)GamePath.props')" />
+    <PropertyGroup>
+        <SilksongPath Condition="'$(SilksongPath)' == ''">$(SILKSONG_PATH)</SilksongPath>
+        <_SteamPath>$([MSBuild]::GetRegistryValueFromView('HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam', 'InstallPath', null, RegistryView.Registry32))</_SteamPath>
+        <SilksongPath
+            Condition="'$(SilksongPath)' == '' and '$(_SteamPath)' != '' and Exists('$(_SteamPath)\steamapps\common\Hollow Knight Silksong')">
+            $(_SteamPath)\steamapps\common\Hollow Knight Silksong
+        </SilksongPath>
+        <SilksongPath
+            Condition="'$(SilksongPath)' == '' and Exists('C:\Program Files (x86)\Steam\steamapps\common\Hollow Knight Silksong')">
+            C:\Program Files (x86)\Steam\steamapps\common\Hollow Knight Silksong
+        </SilksongPath>
+        <SilksongPluginsDir Condition="'$(SilksongPath)' != ''">$(SilksongPath)\BepInEx\plugins\</SilksongPluginsDir>
+    </PropertyGroup>
+
+    <!-- ===== Compile-time references for every game-side project ===== -->
+    <ItemGroup Condition="'$(IsTestProject)' != 'true'">
+        <PackageReference Include="BepInEx.Core" PrivateAssets="all" />
+        <PackageReference Include="UnityEngine.Modules" PrivateAssets="all" />
+        <PackageReference Include="Silksong.GameLibs" PrivateAssets="all" />
+    </ItemGroup>
+
+</Project>

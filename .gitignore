@@ -1,0 +1,21 @@
+## Build output
+artifacts/
+dist/
+bin/
+obj/
+
+## Machine-specific
+GamePath.props
+
+## IDEs / OS
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+## Test / misc
+TestResults/
+*.log

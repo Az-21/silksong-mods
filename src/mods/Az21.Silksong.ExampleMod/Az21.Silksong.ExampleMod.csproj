@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsModProject>true</IsModProject>
+    <Product>Example Mod</Product>
+    <Description>Template mod: logs a greeting on startup.</Description>
+    <Version>0.1.0</Version>
+    <BepInExPluginGuid>az21.silksong.examplemod</BepInExPluginGuid>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BepInEx.PluginInfoProps" PrivateAssets="all" />
+    <ProjectReference Include="..\..\Az21.Silksong.Shared\Az21.Silksong.Shared.csproj" />
+  </ItemGroup>
+
+  <!-- Greeter is internal; let the colocated tests see it. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Az21.Silksong.ExampleMod.Tests" />
+  </ItemGroup>
+
+</Project>

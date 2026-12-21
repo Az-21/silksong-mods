@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Shared helpers for Az21 Silksong mods. Merged (internalized) into each mod DLL at build time.</Description>
+  </PropertyGroup>
+
+</Project>

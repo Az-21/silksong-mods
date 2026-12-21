@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests live next to the code they test (Foo.cs + Foo.Tests.cs). This project only compiles them. -->
+  <ItemGroup>
+    <Compile Include="..\**\*.Tests.cs" Exclude="..\obj\**;..\bin\**" />
+    <ProjectReference Include="..\Az21.Silksong.Shared.csproj" />
+    <PackageReference Include="BepInEx.BaseLib" />
+    <PackageReference Include="TUnit" />
+  </ItemGroup>
+
+</Project>

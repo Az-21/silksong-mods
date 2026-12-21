@@ -1,0 +1,4 @@
+<Project>
+  <!-- Intentionally empty. The ILRepack.Lib.MSBuild.Task package auto-merges into bin/ unless an
+       ILRepackTargetsFile exists; we do our own merge in Directory.Build.targets (MergeAndDeployMod). -->
+</Project>

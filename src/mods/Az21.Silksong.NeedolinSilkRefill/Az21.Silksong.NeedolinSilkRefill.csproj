@@ -43,7 +43,7 @@
     </ItemGroup>
     <MSBuild Projects="$(MSBuildProjectFullPath)"
              Targets="Build"
-             Properties="Configuration=$(_VariantConfig);RefillSpeedMultiplier=%(_RefillVariant.Identity);ShipMod=true;SkipCleanModDist=true" />
+             Properties="Configuration=$(_VariantConfig);RefillSpeedMultiplier=%(_RefillVariant.Identity);SkipCleanModDist=true" />
   </Target>
 
 </Project>

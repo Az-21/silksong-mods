@@ -43,9 +43,8 @@ Game assemblies come from the [`Silksong.GameLibs`](https://www.nuget.org/packag
 ## Adding a Mod
 
 1. Copy `src/mods/Az21.Silksong.ExampleMod` to `src/mods/Az21.Silksong.<Name>` (including `.tests/`) and rename the csproj files.
-2. Remove `<ShipMod>false</ShipMod>` so the mod copies to `dist/`.
-3. Update `BepInExPluginGuid`, `Product`, `Description` in the csproj, and the namespaces / `InternalsVisibleTo`.
-4. Add both projects to `SilksongMods.slnx`.
+2. Update `BepInExPluginGuid`, `Product`, `Description` in the csproj, and the namespaces / `InternalsVisibleTo`.
+3. Add both projects to `SilksongMods.slnx`.
 
 ## Tests
 

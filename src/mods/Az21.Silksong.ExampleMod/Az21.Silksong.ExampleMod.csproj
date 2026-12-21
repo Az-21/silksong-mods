@@ -2,7 +2,6 @@
 
   <PropertyGroup>
     <IsModProject>true</IsModProject>
-    <ShipMod>false</ShipMod>
     <Product>Example Mod</Product>
     <Description>Template mod: logs a greeting on startup.</Description>
     <BepInExPluginGuid>az21.silksong.examplemod</BepInExPluginGuid>

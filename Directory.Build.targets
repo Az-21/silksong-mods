@@ -4,7 +4,7 @@
     Mod projects (IsModProject=true) produce ONE self-contained <Mod>.dll:
       1. ILRepack merges every referenced project (e.g. Az21.Silksong.Shared) into the mod DLL
          with Internalize="true", so merged types are `internal` and never collide with other mods.
-      2. When ShipMod is true (default), the merged DLL is copied to dist/.
+      2. The merged DLL is copied to dist/.
     -->
     <!-- Colocated tests (Foo.cs + Foo.Tests.cs) must never end up in the game DLL.
        Must live in .targets so it runs after the SDK's default Compile globs. -->
@@ -13,7 +13,6 @@
     </ItemGroup>
 
     <PropertyGroup Condition="'$(IsModProject)' == 'true'">
-        <ShipMod Condition="'$(ShipMod)' == ''">true</ShipMod>
         <ModDistSubDir>$(ModDistDir)$(MSBuildProjectName)/</ModDistSubDir>
         <_MergedDir>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)merged/$(AssemblyName)/', '$(MSBuildProjectDirectory)'))</_MergedDir>
         <_MergedDll>$(_MergedDir)$(TargetFileName)</_MergedDll>
@@ -62,14 +61,14 @@
     </Target>
 
     <Target Name="CleanModDist"
-            Condition="'$(IsModProject)' == 'true' and '$(ShipMod)' != 'false' and '$(SkipCleanModDist)' != 'true'">
+            Condition="'$(IsModProject)' == 'true' and '$(SkipCleanModDist)' != 'true'">
         <RemoveDir Directories="$(ModDistSubDir)" Condition="Exists('$(ModDistSubDir)')" />
     </Target>
 
     <Target Name="CopyModToDist"
             AfterTargets="MergeMod"
             DependsOnTargets="CleanModDist"
-            Condition="'$(IsModProject)' == 'true' and '$(ShipMod)' != 'false'">
+            Condition="'$(IsModProject)' == 'true'">
 
         <MakeDir Directories="$(ModDistSubDir)" />
         <Copy SourceFiles="$(_MergedDll)"

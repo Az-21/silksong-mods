@@ -6,7 +6,7 @@ public sealed class GreeterTests
     [Arguments("Hornet", "Hello, Hornet!")]
     [Arguments("  Hornet ", "Hello, Hornet!")]
     [Arguments("  Quirrel the Scholar  ", "Hello, Quirrel the Scholar!")]
-    public async Task Greets_by_name(string name, string expected) =>
+    public async Task FormatGreeting_WithName_ReturnsGreeting(string name, string expected) =>
         await Assert.That(Greeter.FormatGreeting(name)).IsEqualTo(expected);
 
     [Test]
@@ -14,6 +14,6 @@ public sealed class GreeterTests
     [Arguments("")]
     [Arguments("   ")]
     [Arguments("\t\r\n")]
-    public async Task Falls_back_when_name_is_blank(string? name) =>
+    public async Task FormatGreeting_WithBlankName_ReturnsFallbackGreeting(string? name) =>
         await Assert.That(Greeter.FormatGreeting(name)).IsEqualTo("Hello, traveller!");
 }

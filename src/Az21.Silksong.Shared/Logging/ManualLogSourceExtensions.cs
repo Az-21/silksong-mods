@@ -17,16 +17,9 @@ public static class ManualLogSourceExtensions
     {
         if (logger is null) { throw new ArgumentNullException(nameof(logger)); }
 
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            throw new ArgumentException("Plugin name must not be null or whitespace.", nameof(name));
-        }
+        string validName = Guard.NotNullOrWhiteSpace(name, nameof(name), "Plugin name");
+        string validVersion = Guard.NotNullOrWhiteSpace(version, nameof(version), "Plugin version");
 
-        if (string.IsNullOrWhiteSpace(version))
-        {
-            throw new ArgumentException("Plugin version must not be null or whitespace.", nameof(version));
-        }
-
-        logger.LogInfo($"{name} v{version} loaded");
+        logger.LogInfo($"{validName} v{validVersion} loaded");
     }
 }

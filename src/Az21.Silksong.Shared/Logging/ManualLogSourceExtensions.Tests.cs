@@ -5,7 +5,7 @@ namespace Az21.Silksong.Shared.Logging.Tests;
 public sealed class ManualLogSourceExtensionsTests
 {
     [Test]
-    public async Task Logs_info_loaded_message()
+    public async Task LogLoaded_WithValidArguments_LogsInfoMessage()
     {
         using ManualLogSource logger = new("TestSource");
         List<LogEventArgs> events = [];
@@ -22,13 +22,12 @@ public sealed class ManualLogSourceExtensionsTests
     }
 
     [Test]
-    public async Task Throws_when_logger_is_null()
+    public async Task LogLoaded_WithNullLogger_ThrowsArgumentNullException()
     {
         ManualLogSource? logger = null;
 
-        ArgumentNullException? exception = Assert.Throws<ArgumentNullException>(() =>
-            logger!.LogLoaded("Example Mod", "1.0.0")
-        );
+        ArgumentNullException? exception = await Assert.That(() => logger!.LogLoaded("Example Mod", "1.0.0"))
+            .Throws<ArgumentNullException>();
 
         await Assert.That(exception?.ParamName).IsEqualTo("logger");
     }
@@ -38,11 +37,12 @@ public sealed class ManualLogSourceExtensionsTests
     [Arguments("")]
     [Arguments("   ")]
     [Arguments("\t\r\n")]
-    public async Task Throws_when_name_is_null_or_whitespace(string? name)
+    public async Task LogLoaded_WithNullOrWhitespaceName_ThrowsArgumentException(string? name)
     {
         using ManualLogSource logger = new("TestSource");
 
-        ArgumentException? exception = Assert.Throws<ArgumentException>(() => logger.LogLoaded(name!, "1.0.0"));
+        ArgumentException? exception = await Assert.That(() => logger.LogLoaded(name!, "1.0.0"))
+            .Throws<ArgumentException>();
 
         await Assert.That(exception?.ParamName).IsEqualTo("name");
     }
@@ -52,13 +52,12 @@ public sealed class ManualLogSourceExtensionsTests
     [Arguments("")]
     [Arguments("   ")]
     [Arguments("\t\r\n")]
-    public async Task Throws_when_version_is_null_or_whitespace(string? version)
+    public async Task LogLoaded_WithNullOrWhitespaceVersion_ThrowsArgumentException(string? version)
     {
         using ManualLogSource logger = new("TestSource");
 
-        ArgumentException? exception = Assert.Throws<ArgumentException>(() =>
-            logger.LogLoaded("Example Mod", version!)
-        );
+        ArgumentException? exception = await Assert.That(() => logger.LogLoaded("Example Mod", version!))
+            .Throws<ArgumentException>();
 
         await Assert.That(exception?.ParamName).IsEqualTo("version");
     }

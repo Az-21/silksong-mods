@@ -19,5 +19,7 @@
   <Folder Name="/src/mods/">
     <Project Path="src/mods/Az21.Silksong.ExampleMod/Az21.Silksong.ExampleMod.csproj" />
     <Project Path="src/mods/Az21.Silksong.ExampleMod/.tests/Az21.Silksong.ExampleMod.Tests.csproj" />
+    <Project Path="src/mods/Az21.Silksong.NeedolinSilkRefill/Az21.Silksong.NeedolinSilkRefill.csproj" />
+    <Project Path="src/mods/Az21.Silksong.NeedolinSilkRefill/.tests/Az21.Silksong.NeedolinSilkRefill.Tests.csproj" />
   </Folder>
 </Solution>

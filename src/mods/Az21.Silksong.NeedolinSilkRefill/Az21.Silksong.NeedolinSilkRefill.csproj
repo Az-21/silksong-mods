@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsModProject>true</IsModProject>
+    <RefillSpeedMultipliers>1;2;3;4;5</RefillSpeedMultipliers>
+    <RefillSpeedMultiplier Condition="'$(RefillSpeedMultiplier)' == ''">1</RefillSpeedMultiplier>
+    <AssemblyName>Az21.Silksong.NeedolinSilkRefill.$(RefillSpeedMultiplier)x</AssemblyName>
+    <Product>Needolin Silk Refill $(RefillSpeedMultiplier)x</Product>
+    <Description>Refills silk while playing the Needolin at $(RefillSpeedMultiplier)x speed (base 1x = 1 silk per second).</Description>
+    <!-- All speed variants share one GUID so BepInEx prevents loading conflicting variants together. -->
+    <BepInExPluginGuid>az21.silksong.needolinsilkrefill</BepInExPluginGuid>
+    <DefineConstants>$(DefineConstants);REFILL_SPEED_$(RefillSpeedMultiplier)X</DefineConstants>
+    <OutputPath>$(ArtifactsPath)/bin/$(MSBuildProjectName)/$(Configuration.ToLowerInvariant())/$(RefillSpeedMultiplier)x/</OutputPath>
+    <IntermediateOutputPath>$(ArtifactsPath)/obj/$(MSBuildProjectName)/$(Configuration.ToLowerInvariant())/$(RefillSpeedMultiplier)x/</IntermediateOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BepInEx.PluginInfoProps" PrivateAssets="all" />
+    <ProjectReference Include="..\..\Az21.Silksong.Shared\Az21.Silksong.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Az21.Silksong.NeedolinSilkRefill.Tests" />
+  </ItemGroup>
+
+  <Target Name="ValidateRefillVariant" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <_ValidRefillSpeeds>;$(RefillSpeedMultipliers);</_ValidRefillSpeeds>
+    </PropertyGroup>
+    <Error Condition="!$(_ValidRefillSpeeds.Contains(';$(RefillSpeedMultiplier);'))"
+           Text="RefillSpeedMultiplier must be one of $(RefillSpeedMultipliers). Got '$(RefillSpeedMultiplier)'." />
+  </Target>
+
+  <!-- Builds all five shippable variant DLLs into dist/Az21.Silksong.NeedolinSilkRefill/. -->
+  <Target Name="BuildAllVariants">
+    <PropertyGroup>
+      <_VariantConfig Condition="'$(Configuration)' != ''">$(Configuration)</_VariantConfig>
+      <_VariantConfig Condition="'$(Configuration)' == ''">Release</_VariantConfig>
+    </PropertyGroup>
+    <RemoveDir Directories="$(ModDistSubDir)" Condition="Exists('$(ModDistSubDir)')" />
+    <ItemGroup>
+      <_RefillVariant Include="$(RefillSpeedMultipliers)" />
+    </ItemGroup>
+    <MSBuild Projects="$(MSBuildProjectFullPath)"
+             Targets="Build"
+             Properties="Configuration=$(_VariantConfig);RefillSpeedMultiplier=%(_RefillVariant.Identity);ShipMod=true;SkipCleanModDist=true" />
+  </Target>
+
+</Project>

@@ -32,7 +32,6 @@ Requires the .NET 11 SDK. Plugins target `netstandard2.1` (the game's Mono runti
 dotnet tool restore                                    # installs ReSharper CLI (jb) once per clone
 dotnet jb cleanupcode SilksongMods.slnx                # formats and cleans up C# code
 dotnet build SilksongMods.slnx -c Release              # builds, merges, writes dist/*.dll
-dotnet msbuild src/mods/Az21.Silksong.NeedolinSilkRefill/Az21.Silksong.NeedolinSilkRefill.csproj -t:BuildAllVariants -p:Configuration=Release
 dotnet test --solution SilksongMods.slnx -c Release --no-build
 ```
 

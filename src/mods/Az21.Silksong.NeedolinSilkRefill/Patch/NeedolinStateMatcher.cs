@@ -17,13 +17,4 @@ internal static class NeedolinStateMatcher
     /// <summary>Returns <see langword="true" /> when <paramref name="stateName" /> matches the Needolin active state.</summary>
     internal static bool IsPlayNeedolinState(string? stateName) =>
         string.Equals(stateName, PlayNeedolinStateName, StringComparison.Ordinal);
-
-    /// <summary>Determines whether a PlayMaker <c>TakeSilkV2</c> action represents a Needolin silk drain that should be suppressed.</summary>
-    internal static bool IsDrainTarget(
-        bool isActiveUse,
-        bool isHeroOwner,
-        string? stateName,
-        bool hasPlayNeedolinState
-    ) =>
-        isActiveUse && isHeroOwner && hasPlayNeedolinState && IsDrainState(stateName);
 }

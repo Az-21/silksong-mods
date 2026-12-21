@@ -15,22 +15,16 @@ internal static class TakeSilkV2Patch
     [HarmonyPrefix]
     private static bool Prefix(TakeSilkV2 __instance)
     {
-        if (__instance is null) { return true; }
+        if (__instance is null || __instance.TakeSource?.Value is not SilkSpool.SilkTakeSource.ActiveUse)
+        {
+            return true;
+        }
 
-        bool isActiveUse = __instance.TakeSource?.Value is SilkSpool.SilkTakeSource.ActiveUse;
         FsmState? state = __instance.State;
         Fsm? fsm = __instance.Fsm;
-        if (!isActiveUse || state is null || fsm is null || !NeedolinStateMatcher.IsDrainState(state.Name))
-        {
-            return true;
-        }
+        if (state is null || fsm is null || !NeedolinStateMatcher.IsDrainState(state.Name)) { return true; }
 
-        bool isHeroOwner = IsOwnedByHero(fsm);
-        bool hasPlayNeedolinState = ContainsPlayNeedolinState(fsm);
-        if (!NeedolinStateMatcher.IsDrainTarget(isActiveUse, isHeroOwner, state.Name, hasPlayNeedolinState))
-        {
-            return true;
-        }
+        if (!IsOwnedByHero(fsm) || !ContainsPlayNeedolinState(fsm)) { return true; }
 
         __instance.Finish();
         return false;

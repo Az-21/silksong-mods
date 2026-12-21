@@ -97,9 +97,18 @@ public sealed class AddressableAssetSlot<T> : IDisposable where T : Object
     private void StartLoad()
     {
         State = AssetLoadState.Loading;
-        AsyncOperationHandle<T> handle = Addressables.LoadAssetAsync<T>(_descriptor.Address);
-        _handle = handle;
-        handle.Completed += _completedCallback;
+        try
+        {
+            AsyncOperationHandle<T> handle = Addressables.LoadAssetAsync<T>(_descriptor.Address);
+            _handle = handle;
+            handle.Completed += _completedCallback;
+        }
+        catch (Exception ex)
+        {
+            _handle = default(AsyncOperationHandle<T>);
+            State = AssetLoadState.Failed;
+            _logger.LogWarning($"Failed to start Addressables load for {_descriptor.Address}: {ex.Message}");
+        }
     }
 
     private void OnLoadCompleted(AsyncOperationHandle<T> handle)
@@ -120,7 +129,8 @@ public sealed class AddressableAssetSlot<T> : IDisposable where T : Object
 
         if (decision.ShouldReleaseHandle) { ReleaseHandle(); }
 
-        _logger.LogWarning($"Failed to load {_descriptor.Address} via Addressables (status: {handle.Status}).");
+        string detail = handle.OperationException is not null ? $"; error: {handle.OperationException.Message}" : "";
+        _logger.LogWarning($"Failed to load {_descriptor.Address} via Addressables (status: {handle.Status}{detail}).");
     }
 
     private void ReleaseHandle()

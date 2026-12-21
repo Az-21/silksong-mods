@@ -1,85 +1,159 @@
 using System;
-
-using Az21.Silksong.NeedolinSilkRefill.Effect;
+using System.Globalization;
 
 namespace Az21.Silksong.NeedolinSilkRefill.Refill;
 
-/// <summary>Computes Needolin silk refill intervals, caps, ticks, and visual hide reasons.</summary>
+/// <summary>Computes Needolin silk refill interval validation, startup delay, tick progression, and visual state decisions matching the vanilla <c>Eva Heal</c> FSM.</summary>
 internal static class SilkRefillCalculator
 {
-    /// <summary>Base duration in seconds between silk refills at 1x speed.</summary>
-    internal const float BaseIntervalSeconds = 1.0f;
+    /// <summary>Wait duration in seconds that disables refill while still preventing Needolin silk drain.</summary>
+    internal const double DisabledIntervalSeconds = 0.0;
 
-    /// <summary>Minimum supported speed multiplier.</summary>
-    internal const int MinSpeedMultiplier = 1;
+    /// <summary>Minimum active wait duration in seconds between silk chunks (16 chunks per second).</summary>
+    internal const double MinActiveIntervalSeconds = 0.0625;
 
-    /// <summary>Maximum supported speed multiplier.</summary>
-    internal const int MaxSpeedMultiplier = 5;
+    /// <summary>Maximum allowed wait duration in seconds between silk chunks.</summary>
+    internal const double MaxIntervalSeconds = 5.0;
 
-    private const double WholeSilkUnit = 1.0;
+    /// <summary>Default wait duration in seconds between silk chunks, matching vanilla <c>Eva Heal</c>'s <c>At Bench</c> wait.</summary>
+    internal const double DefaultIntervalSeconds = 0.26;
 
-    /// <summary>Returns the interval in seconds for one silk refill at <paramref name="speedMultiplier" />.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="speedMultiplier" /> is outside [<see cref="MinSpeedMultiplier" />, <see cref="MaxSpeedMultiplier" />].</exception>
-    internal static float ComputeIntervalSeconds(int speedMultiplier)
+    /// <summary>Vanilla <c>Eva Heal</c> delay in seconds after spawning <c>Silk_Recharge_glow</c> before entering the <c>At Bench</c> refill loop.</summary>
+    internal const double StartDelaySeconds = 1.0 / 6.0;
+
+    /// <summary>Parses a configured wait interval string using invariant culture, defaulting invalid input to <see cref="DefaultIntervalSeconds" />.</summary>
+    internal static RefillIntervalResolution ParseInterval(string? rawValue)
     {
-        if (speedMultiplier < MinSpeedMultiplier || speedMultiplier > MaxSpeedMultiplier)
+        if (!double.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed))
         {
-            throw new ArgumentOutOfRangeException(
-                nameof(speedMultiplier),
-                speedMultiplier,
-                $"Speed multiplier must be between {MinSpeedMultiplier} and {MaxSpeedMultiplier}."
-            );
+            return new(DefaultIntervalSeconds, RefillIntervalAdjustment.DefaultedInvalid);
         }
 
-        return BaseIntervalSeconds / speedMultiplier;
+        return ResolveInterval(parsed);
     }
 
-    /// <summary>Computes how much silk to grant given a requested chunk count without exceeding <paramref name="currentSilkMax" />.</summary>
-    internal static int ComputeGrantAmount(int requestedAmount, int currentSilk, int currentSilkMax)
+    /// <summary>Formats an interval in seconds with at least one fractional digit using invariant culture (for example, <c>0.26</c> or <c>1.0</c>).</summary>
+    internal static string FormatSeconds(double seconds) =>
+        seconds.ToString("0.0###############", CultureInfo.InvariantCulture);
+
+    /// <summary>Validates and normalizes a raw configured wait interval in seconds, keeping <c>0.0</c> as disabled and clamping active values to [<see cref="MinActiveIntervalSeconds" />, <see cref="MaxIntervalSeconds" />].</summary>
+    internal static RefillIntervalResolution ResolveInterval(double rawIntervalSeconds)
     {
-        if (requestedAmount <= 0) { return 0; }
+        if (!double.IsFinite(rawIntervalSeconds))
+        {
+            return new(DefaultIntervalSeconds, RefillIntervalAdjustment.DefaultedInvalid);
+        }
 
-        int clampedMax = Math.Max(0, currentSilkMax);
-        int headroom = clampedMax - currentSilk;
-        if (headroom <= 0) { return 0; }
+        if (rawIntervalSeconds < DisabledIntervalSeconds)
+        {
+            return new(DisabledIntervalSeconds, RefillIntervalAdjustment.ClampedToDisabled);
+        }
 
-        return Math.Min(requestedAmount, headroom);
+        // Normalize -0.0 to +0.0.
+        if (rawIntervalSeconds == 0.0) { return new(DisabledIntervalSeconds, RefillIntervalAdjustment.None); }
+
+        if (rawIntervalSeconds < MinActiveIntervalSeconds)
+        {
+            return new(MinActiveIntervalSeconds, RefillIntervalAdjustment.ClampedToMinActive);
+        }
+
+        if (rawIntervalSeconds > MaxIntervalSeconds)
+        {
+            return new(MaxIntervalSeconds, RefillIntervalAdjustment.ClampedToMax);
+        }
+
+        return new(rawIntervalSeconds, RefillIntervalAdjustment.None);
     }
 
-    /// <summary>Advances refill progress purely for one frame and returns the clamped silk grant and updated fractional progress.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="speedMultiplier" /> is outside [<see cref="MinSpeedMultiplier" />, <see cref="MaxSpeedMultiplier" />].</exception>
+    /// <summary>Formats a warning message describing how a raw configured interval was adjusted, or returns <see langword="null" /> when no adjustment occurred.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="resolution" />.<see cref="RefillIntervalResolution.Adjustment" /> is not a defined value.</exception>
+    internal static string? FormatAdjustmentWarning(
+        string settingKey,
+        string? rawValue,
+        RefillIntervalResolution resolution
+    )
+    {
+        string formatted = FormatSeconds(resolution.IntervalSeconds);
+        return resolution.Adjustment switch
+        {
+            RefillIntervalAdjustment.None => null,
+            RefillIntervalAdjustment.ClampedToDisabled =>
+                $"Configured {settingKey} ('{rawValue}') is below {FormatSeconds(DisabledIntervalSeconds)}; clamping to {formatted} (refill disabled).",
+            RefillIntervalAdjustment.ClampedToMinActive =>
+                $"Configured {settingKey} ('{rawValue}') is below minimum active interval {FormatSeconds(MinActiveIntervalSeconds)}; clamping to {formatted}.",
+            RefillIntervalAdjustment.ClampedToMax =>
+                $"Configured {settingKey} ('{rawValue}') exceeds {FormatSeconds(MaxIntervalSeconds)}; clamping to {formatted}.",
+            RefillIntervalAdjustment.DefaultedInvalid =>
+                $"Configured {settingKey} ('{rawValue}') is invalid; defaulting to {formatted}.",
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(resolution),
+                resolution.Adjustment,
+                "Unexpected refill interval adjustment."
+            ),
+        };
+    }
+
+    /// <summary>Advances the startup delay and chunk wait timer purely for one frame and returns the clamped silk grant and updated timer state.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="intervalSeconds" /> is non-finite, negative, above <see cref="MaxIntervalSeconds" />, or positive below <see cref="MinActiveIntervalSeconds" />.</exception>
     internal static SilkRefillTickResult ComputeTick(
-        double previousProgress,
+        RefillTimerState previousTimer,
         float deltaTime,
-        int speedMultiplier,
+        double intervalSeconds,
         int currentSilk,
         int currentSilkMax
     )
     {
-        _ = ComputeIntervalSeconds(speedMultiplier);
+        ValidateInterval(intervalSeconds);
 
-        if (!(deltaTime > 0f) || float.IsInfinity(deltaTime)) { return new(0, previousProgress); }
+        if (intervalSeconds == DisabledIntervalSeconds) { return new(0, RefillTimerState.Initial); }
 
-        int clampedMax = Math.Max(0, currentSilkMax);
-        int headroom = clampedMax - currentSilk;
-        if (headroom <= 0) { return new(0, 0.0); }
+        double sanitizedElapsed = SanitizeNonNegative(previousTimer.ElapsedSeconds);
+        double sanitizedDelay = SanitizeNonNegative(previousTimer.StartDelaySeconds);
+        if (!float.IsFinite(deltaTime) || deltaTime <= 0f) { return new(0, new(sanitizedElapsed, sanitizedDelay)); }
 
-        // Accumulate in double silk units to avoid single-precision division drift (such as 1f / 3f).
-        double sanitizedProgress = double.IsNaN(previousProgress) || previousProgress < 0.0 ? 0.0 : previousProgress;
-        double updatedProgress = sanitizedProgress + (double)deltaTime * speedMultiplier;
-        if (updatedProgress < WholeSilkUnit) { return new(0, updatedProgress); }
+        int headroom = Math.Max(0, currentSilkMax) - currentSilk;
+        if (headroom <= 0) { return new(0, RefillTimerState.Initial); }
 
-        double rawChunks = Math.Floor(updatedProgress);
-        if (rawChunks >= headroom) { return new(headroom, 0.0); }
+        double remainingDelta = deltaTime;
+        if (sanitizedDelay > 0.0)
+        {
+            if (remainingDelta < sanitizedDelay) { return new(0, new(0.0, sanitizedDelay - remainingDelta)); }
 
-        return new((int)rawChunks, updatedProgress - rawChunks);
+            remainingDelta -= sanitizedDelay;
+        }
+
+        double updatedElapsed = sanitizedElapsed + remainingDelta;
+        if (updatedElapsed < intervalSeconds) { return new(0, new(updatedElapsed, 0.0)); }
+
+        double rawChunks = Math.Floor(updatedElapsed / intervalSeconds);
+        if (rawChunks >= headroom) { return new(headroom, RefillTimerState.Initial); }
+
+        return new((int)rawChunks, new(updatedElapsed - rawChunks * intervalSeconds, 0.0));
     }
 
-    /// <summary>Determines whether the HUD silk spool should display an active refill chunk animation.</summary>
-    internal static bool ShouldShowSpoolRefill(bool isPerforming, int currentSilk, int currentSilkMax) =>
-        isPerforming && currentSilk < Math.Max(0, currentSilkMax);
+    /// <summary>Determines the refill visual state while performing for the current silk level and chunk wait interval.</summary>
+    internal static RefillVisualState ComputeVisualState(int currentSilk, int currentSilkMax, double intervalSeconds)
+    {
+        if (!(intervalSeconds > DisabledIntervalSeconds)) { return RefillVisualState.Stopped; }
 
-    /// <summary>Determines the glow hide reason when refill visuals are not active.</summary>
-    internal static GlowHideReason ComputeGlowHideReason(bool isPerforming, int currentSilk, int currentSilkMax) =>
-        isPerforming && currentSilk >= Math.Max(0, currentSilkMax) ? GlowHideReason.ReachedCap : GlowHideReason.Stopped;
+        return currentSilk < Math.Max(0, currentSilkMax) ? RefillVisualState.Refilling : RefillVisualState.ReachedCap;
+    }
+
+    private static double SanitizeNonNegative(double value) => double.IsFinite(value) && value >= 0.0 ? value : 0.0;
+
+    private static void ValidateInterval(double intervalSeconds)
+    {
+        bool isDisabled = intervalSeconds == DisabledIntervalSeconds;
+        bool isValidActive = double.IsFinite(intervalSeconds)
+            && intervalSeconds >= MinActiveIntervalSeconds
+            && intervalSeconds <= MaxIntervalSeconds;
+        if (!isDisabled && !isValidActive)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(intervalSeconds),
+                intervalSeconds,
+                $"Silk refill interval must be {DisabledIntervalSeconds} or between {MinActiveIntervalSeconds} and {MaxIntervalSeconds} seconds."
+            );
+        }
+    }
 }

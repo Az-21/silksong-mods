@@ -25,23 +25,4 @@ public sealed class NeedolinStateMatcherTests
         bool actual = NeedolinStateMatcher.IsPlayNeedolinState(stateName);
         await Assert.That(actual).IsEqualTo(expected);
     }
-
-    [Test]
-    [Arguments(true, true, "Next Chunk?", true, true)]
-    [Arguments(true, true, "Next Chunk? 2", true, true)]
-    [Arguments(false, true, "Next Chunk?", true, false)]
-    [Arguments(true, false, "Next Chunk?", true, false)]
-    [Arguments(true, true, "Next Chunk?", false, false)]
-    [Arguments(true, true, "Play Needolin", true, false)]
-    public async Task IsDrainTarget_WithActionMetadata_RequiresHeroNeedolinDrainContext(
-        bool isActiveUse,
-        bool isHeroOwner,
-        string? stateName,
-        bool hasPlayNeedolinState,
-        bool expected
-    )
-    {
-        bool actual = NeedolinStateMatcher.IsDrainTarget(isActiveUse, isHeroOwner, stateName, hasPlayNeedolinState);
-        await Assert.That(actual).IsEqualTo(expected);
-    }
 }
